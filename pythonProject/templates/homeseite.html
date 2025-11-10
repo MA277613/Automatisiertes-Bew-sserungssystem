@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPS Pflanzenbewässerungssystem</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #333;
+            color: turquoise;
+            text-align: center;
+            padding: 1em;
+        }
+
+        .container {
+            margin: 20px;
+            background-color: #333;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+
+
+        h1 {
+            font-size: 2em;
+            color: #FF0000;
+        }
+
+        h2 {
+            font-size: 1.8em;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+            color: SandyBrown;
+        }
+
+        .low-water {
+            color: red;
+        }
+
+        .normal-water {
+            color: green;
+        }
+
+        .dry {
+            color: red;
+        }
+
+        .wet {
+            color: green;
+        }
+
+        .active {
+            color: green;
+        }
+
+        .inactive {
+            color: red;
+        }
+
+        .chart-container {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        canvas {
+            width: 400px;
+            height: 200px;
+        }
+
+        /* Farben für Überschriften hinzufügen */
+        .chart-title {
+            color: #3498db; /* Temperaturverlauf */
+        }
+
+        .chart-title2 {
+            color: #e74c3c; /* Luftdruckverlauf */
+        }
+
+        .chart-title3 {
+            color: #2ecc71; /* Luftfeuchtigkeitsverlauf */
+        }
+    </style>
+    <!-- Include Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>CPS Pflanzenbewässerungssystem</h1>
+    </header>
+
+    <div class="container">
+        <h2>Pumpenwasserstand:</h2>
+        <p>Pumpenwasserstand: <span id="wasserstand" class="low-water">...</span></p>
+
+        <h2>Pflanzenbodenfeuchte:</h2>
+        <p>Pflanzenbodenfeuchte: <span id="feuchtigkeit_status" class="dry">...</span></p>
+
+        <h2>Temperatur:</h2>
+        <p>Temperatur: <span id="temperatur">...</span> &deg;C</p>
+
+        <h2>Luftdruck:</h2>
+        <p>Luftdruck: <span id="luftdruck">...</span> hPa</p>
+
+        <h2>Luftfeuchtigkeit:</h2>
+        <p>Luftfeuchtigkeit: <span id="luftfeuchtigkeit">...</span> %</p>
+
+
+
+
+    </div>
+
+    <div class="chart-container">
+        <div>
+            <h2 class="chart-title">Temperaturverlauf:</h2>
+            <canvas id="temperatureChart" width="400" height="200"></canvas>
+        </div>
+
+        <div>
+            <h2 class="chart-title2">Luftdruckverlauf:</h2>
+            <canvas id="pressureChart" width="400" height="200"></canvas>
+        </div>
+
+        <div>
+            <h2 class="chart-title3">Luftfeuchtigkeitsverlauf:</h2>
+            <canvas id="humidityChart" width="400" height="200"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Chart.js configurations
+        var temperatureCtx = document.getElementById('temperatureChart').getContext('2d');
+        var temperatureChart = new Chart(temperatureCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Temperatur (°C)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    data: [],
+                    fill: false
+                }]
+            }
+        });
+
+        var pressureCtx = document.getElementById('pressureChart').getContext('2d');
+        var pressureChart = new Chart(pressureCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Luftdruck (hPa)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    data: [],
+                    fill: false
+                }]
+            }
+        });
+
+        var humidityCtx = document.getElementById('humidityChart').getContext('2d');
+        var humidityChart = new Chart(humidityCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Luftfeuchtigkeit (%)',
+                    borderColor: 'rgba(255, 206, 86, 1)',
+                    data: [],
+                    fill: false
+                }]
+            }
+        });
+
+        function updateCharts(data) {
+            // Update chart data here
+            temperatureChart.data.labels.push(''); // Add an empty label for each update
+            temperatureChart.data.datasets[0].data.push(data.temperature.toFixed(2));
+            temperatureChart.update();
+
+            pressureChart.data.labels.push('');
+            pressureChart.data.datasets[0].data.push(data.pressure.toFixed(2));
+            pressureChart.update();
+
+            humidityChart.data.labels.push('');
+            humidityChart.data.datasets[0].data.push(data.humidity.toFixed(2));
+            humidityChart.update();
+        }
+
+        function updateValues(data) {
+            document.getElementById('wasserstand').textContent = data.water_level ? ' Normal' : 'Niedrig, bitte auffüllen';
+            document.getElementById('wasserstand').className = data.water_level ? 'normal-water' : 'low-water';
+
+            document.getElementById('feuchtigkeit_status').textContent = data.is_soil_not_wet ? 'Troken' : 'Feucht';
+            document.getElementById('feuchtigkeit_status').className = data.is_soil_not_wet ? 'dry' : 'wet';
+
+            document.getElementById('temperatur').textContent = data.temperature.toFixed(2);
+            document.getElementById('luftdruck').textContent = data.pressure.toFixed(2);
+            document.getElementById('luftfeuchtigkeit').textContent = data.humidity.toFixed(2);
+
+
+            // Update charts
+            updateCharts(data);
+        }
+
+        function fetchData() {
+            fetch('/htmlseite')
+                .then(response => response.json())
+                .then(data => {
+                    updateValues(data);
+                    // Hier können weitere Aktionen basierend auf den Daten durchgeführt werden
+                });
+        }
+
+        // Rufe fetchData sofort auf und dann alle 3 Sekunden
+        window.onload = function () {
+            fetchData();
+            setInterval(fetchData, 3000);
+        };
+
+        function togglePumpe() {
+            // Senden Sie eine Ajax-Anfrage an den Flask-Server, um die Pumpe zu steuern
+            fetch('/toggle_pumpe', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                     updateValues(data.data);
+                    // Aktualisieren Sie die Werte auf der HTML-Seite
+                    document.getElementById('wasserstand').innerText = data.data['water_level'];
+                    document.getElementById('feuchtigkeit_status').innerText = data.data['is_soil_not_wet'];
+                    document.getElementById('temperatur').innerText = data.data['temperature'];
+                    document.getElementById('luftdruck').innerText = data.data['pressure'];
+                    document.getElementById('luftfeuchtigkeit').innerText = data.data['humidity'];
+
+
+                    alert(data.message);  // Zeigen Sie die Antwortmeldung an
+                });
+                function togglePumpe() {
+
+    }
+        }
+    </script>
+</body>
+</html>
